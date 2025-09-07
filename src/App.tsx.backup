@@ -1,0 +1,181 @@
+import React from 'react';
+import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import { ThemeProvider } from '@mui/material/styles';
+import { CssBaseline } from '@mui/material';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+
+import { AppProvider, useApp } from './contexts/AppContext';
+import theme from './theme';
+import AppLayout from './components/Layout/AppLayout';
+
+// Pages
+import Login from './pages/Login';
+import Dashboard from './pages/Dashboard';
+import Interviews from './pages/Interviews';
+import CreateInterview from './pages/CreateInterview';
+import InterviewRoom from './pages/InterviewRoom';
+import Candidates from './pages/Candidates';
+import Reports from './pages/Reports';
+import Settings from './pages/Settings';
+import InterviewDetail from './pages/InterviewDetail';
+
+// Interviewee Pages
+import IntervieweeLogin from './pages/IntervieweeLogin';
+import IntervieweeInterviewRoom from './pages/IntervieweeInterviewRoom';
+import InterviewComplete from './pages/InterviewComplete';
+
+// Create a client
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      retry: 1,
+      refetchOnWindowFocus: false,
+    },
+  },
+});
+
+// Protected Route Component
+const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const { state } = useApp();
+  
+  if (!state.user) {
+    return <Navigate to="/login" replace />;
+  }
+  
+  return <AppLayout>{children}</AppLayout>;
+};
+
+// Public Route Component (redirect to dashboard if already logged in)
+const PublicRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const { state } = useApp();
+  
+  if (state.user) {
+    return <Navigate to="/dashboard" replace />;
+  }
+  
+  return <>{children}</>;
+};
+
+const AppContent: React.FC = () => {
+  return (
+    <Router>
+      <Routes>
+        {/* Public Routes */}
+        <Route
+          path="/login"
+          element={
+            <PublicRoute>
+              <Login />
+            </PublicRoute>
+          }
+        />
+
+        {/* Interviewee Routes (Public) */}
+        <Route
+          path="/interview/login"
+          element={<IntervieweeLogin />}
+        />
+        <Route
+          path="/interview/:interviewId"
+          element={<IntervieweeInterviewRoom />}
+        />
+        <Route
+          path="/interview/complete"
+          element={<InterviewComplete />}
+        />
+
+        {/* Protected Routes */}
+        <Route
+          path="/dashboard"
+          element={
+            <ProtectedRoute>
+              <Dashboard />
+            </ProtectedRoute>
+          }
+        />
+        
+        <Route
+          path="/interviews"
+          element={
+            <ProtectedRoute>
+              <Interviews />
+            </ProtectedRoute>
+          }
+        />
+        
+        <Route
+          path="/interviews/create"
+        n        <Route
+          path="/interviews/:id"
+          element={
+            <ProtectedRoute>
+              <InterviewDetail />
+            </ProtectedRoute>
+          }
+        />          element={
+            <ProtectedRoute>
+              <CreateInterview />
+            </ProtectedRoute>
+          }
+        />
+        
+        <Route
+          path="/interviews/:sessionId/room"
+          element={
+            <ProtectedRoute>
+              <InterviewRoom />
+            </ProtectedRoute>
+          }
+        />
+        
+        <Route
+          path="/candidates"
+          element={
+            <ProtectedRoute>
+              <Candidates />
+            </ProtectedRoute>
+          }
+        />
+        
+        <Route
+          path="/reports"
+          element={
+            <ProtectedRoute>
+              <Reports />
+            </ProtectedRoute>
+          }
+        />
+        
+        <Route
+          path="/settings"
+          element={
+            <ProtectedRoute>
+              <Settings />
+            </ProtectedRoute>
+          }
+        />
+
+        {/* Default redirect */}
+        <Route path="/" element={<Navigate to="/dashboard" replace />} />
+        
+        {/* Catch all route */}
+        <Route path="*" element={<Navigate to="/dashboard" replace />} />
+      </Routes>
+    </Router>
+  );
+};
+
+const App: React.FC = () => {
+  return (
+    <QueryClientProvider client={queryClient}>
+      <AppProvider>
+        <ThemeProvider theme={theme}>
+          <CssBaseline />
+          <AppContent />
+        </ThemeProvider>
+      </AppProvider>
+    </QueryClientProvider>
+  );
+};
+
+export default App;
